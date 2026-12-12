@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07101b">
+<meta name="description" content="ALEX ADVENTURE ALPHA — browser platform adventure game.">
+<title>ALEX ADVENTURE — ALPHA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07101b;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
+button{border:1px solid #47728e;border-radius:13px;padding:12px 16px;color:white;background:linear-gradient(145deg,#2479a5,#143b5b);font-weight:bold;font-size:15px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96);filter:brightness(1.3)}
+button:disabled{opacity:.35}
+.screen{position:absolute;inset:0;display:none;overflow:auto;padding:16px;background:radial-gradient(ellipse at 50% 0,#21445a,#09121e 70%)}
+.screen.active{display:block}
+h1{text-align:center;font-size:clamp(29px,7vw,50px);margin:18px 0 7px;text-shadow:0 0 22px #42caff}
+h2{margin-top:5px}
+.subtitle{text-align:center;color:#b1cbd9;margin:10px 0 23px}
+.alpha{display:table;margin:8px auto 0;padding:5px 12px;border:1px solid #52dfff;border-radius:30px;color:#76eaff;font-size:11px;letter-spacing:3px;background:#0b2940;box-shadow:0 0 18px #25c9ff55}
+.panel{max-width:780px;margin:15px auto;padding:18px;background:#102033ef;border:1px solid #365a73;border-radius:20px;box-shadow:0 12px 40px #0007}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.card{background:#172d40;border:1px solid #3c5b70;border-radius:15px;padding:13px;text-align:center}
+.small{color:#a8c0ce;font-size:13px;line-height:1.5}
+input{width:100%;padding:13px;border:1px solid #59809a;border-radius:12px;background:#071522;color:white;font-size:18px}
+#keyboard{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.key{padding:10px 2px;min-height:42px;background:linear-gradient(#315d79,#18364f);font-size:16px}
+.key.wide{grid-column:span 2;font-size:12px}
+#game{position:absolute;inset:0;display:none;background:#07111c}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;top:9px;left:9px;right:9px;display:flex;justify-content:space-between;align-items:center;gap:5px;pointer-events:none}
+.hudbox{background:#07121ddd;border:1px solid #55738b;border-radius:11px;padding:8px 10px;font-size:13px}
+#pauseBtn{pointer-events:auto;padding:8px 12px}
+#controls{position:absolute;bottom:13px;left:0;right:0;display:flex;justify-content:space-between;padding:0 15px;pointer-events:none}
+.group{display:flex;gap:10px}
+.ctrl{pointer-events:auto;width:64px;height:64px;border-radius:50%;font-size:24px;padding:0;background:#102e48dd;border:2px solid #8acdf0;touch-action:none;user-select:none;-webkit-user-select:none}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#020812cc;padding:15px}
+#overlay .panel{text-align:center;width:min(430px,100%)}
+#toast{position:absolute;bottom:94px;left:50%;transform:translateX(-50%);background:#102a40;padding:11px 18px;border-radius:14px;display:none;white-space:nowrap;pointer-events:none}
+.langbtn{min-height:58px;font-size:17px}
+@media(max-width:420px){.panel{padding:14px}.ctrl{width:58px;height:58px}#hud{gap:3px}.hudbox{font-size:11px;padding:7px}}
+</style>
+</head>
+<body>
+
+<section id="language" class="screen active">
+  <h1>⚔ ALEX ADVENTURE</h1><div class="alpha">VERSION ALPHA</div>
+  <div class="subtitle">Choose your language / Выбери язык</div>
+  <div class="panel">
+    <h2 style="text-align:center">🌐 Language</h2>
+    <div class="grid">
+      <button class="langbtn" onclick="chooseLanguage('ru')">🇷🇺 Русский</button>
+      <button class="langbtn" onclick="chooseLanguage('es')">🇪🇸 Español</button>
+      <button class="langbtn" onclick="chooseLanguage('en')">🇬🇧 English</button>
+      <button class="langbtn" onclick="chooseLanguage('fr')">🇫🇷 Français</button>
+    </div>
+    <p class="small" style="text-align:center;margin-top:18px">Язык можно изменить позже в настройках.</p>
+  </div>
+</section>
+
+<section id="home" class="screen">
+<h1>⚔ ALEX ADVENTURE</h1><div class="alpha">VERSION ALPHA</div>
+<div class="subtitle" id="subtitle">Большое приключение</div>
+<div class="panel">
+<h2 id="menuTitle">🌍 Главное меню</h2>
+<p id="welcome">Создай своего героя!</p>
+<div class="row">
+<button onclick="begin()" id="playBtn">▶ Играть</button>
+<button onclick="show('levels')" id="levelsBtn">🗺 Уровни</button>
+<button onclick="show('shop')" id="shopBtn">🛍 Магазин</button>
+<button onclick="show('profile')" id="profileBtn">👤 Персонаж</button>
+<button onclick="show('settings')" id="settingsBtn">⚙ Настройки</button>
+</div>
+<div class="row">
+<div class="card"><span id="coinsLabel">🪙 Монеты:</span> <b id="money">0</b></div>
+<div class="card"><span id="unlockedLabel">🏆 Открыто:</span> <b id="unlocked">1</b>/40</div>
+</div>
+</div>
+<div class="panel">
+<h3 id="worldsTitle">🌌 Миры</h3>
+<div class="grid" id="worldGrid">
+<div class="card">🌲 <span data-world="0">Лес</span><br><span class="small">1–10</span></div>
+<div class="card">🕳 <span data-world="1">Пещера</span><br><span class="small">11–20</span></div>
+<div class="card">🏚 <span data-world="2">Заброшенное здание</span><br><span class="small">21–30</span></div>
+<div class="card">🌙 <span data-world="3">Луна</span><br><span class="small">31–40</span></div>
+</div>
+<p class="small" id="saveNote" style="text-align:center">Сохранение хранится на этом устройстве и в этом браузере.</p>
+</div>
+</section>
+
+<section id="create" class="screen">
+<h1 id="createTitle">Создание героя</h1>
+<div class="panel">
+<h2 id="chooseCharacter">Выбери персонажа</h2>
+<div class="row">
+<button onclick="gender='boy';refreshCreate()" id="boyBtn">👦 Герой</button>
+<button onclick="gender='girl';refreshCreate()" id="girlBtn">👧 Героиня</button>
+</div>
+<div id="genderText" class="subtitle">Выбран герой</div>
+<label id="nameLabel">Имя персонажа</label>
+<input id="nameInput" maxlength="16" readonly placeholder="Нажимай на клавиши ниже">
+<p class="small" id="keyboardHint">Используй встроенную клавиатуру.</p>
+<div id="keyboard"></div>
+<div class="row">
+<button onclick="saveProfile()" id="saveHeroBtn">Сохранить героя</button>
+<button onclick="show('home')" id="backBtn">Назад</button>
+</div>
+</div>
+</section>
+
+<section id="levels" class="screen">
+<h1 id="levelTitle">🗺 Выбор уровня</h1><div class="panel">
+<div class="row"><button onclick="show('home')" data-back>← Назад</button></div><div id="levelList" class="grid"></div>
+</div></section>
+
+<section id="shop" class="screen">
+<h1 id="shopTitle">🛍 Магазин</h1><div class="panel">
+<div class="row"><button onclick="show('home')" data-back>← Назад</button><div class="card">🪙 <b id="shopMoney">0</b></div></div>
+<h2 id="dailyTitle">⏰ Ежедневный эксклюзив</h2><div id="dailyCard" class="card"></div>
+<p class="small" id="dailyNote">Скин меняется ежедневно. Купленные скины остаются у тебя.</p>
+<h2 id="permanentTitle">✨ Постоянные скины</h2><div id="skinList" class="grid"></div>
+</div></section>
+
+<section id="profile" class="screen">
+<h1 id="profileTitle">👤 Персонаж</h1><div class="panel">
+<div id="profileInfo"></div><div class="row">
+<button onclick="show('create')" id="editBtn">Изменить персонажа</button><button onclick="show('home')" data-back>Назад</button>
+</div></div></section>
+
+<section id="settings" class="screen">
+<h1 id="settingsTitle">⚙ Настройки</h1><div class="panel">
+<h2 id="languageTitle">🌐 Язык</h2><div class="grid">
+<button onclick="setLanguage('ru')">🇷🇺 Русский</button><button onclick="setLanguage('es')">🇪🇸 Español</button>
+<button onclick="setLanguage('en')">🇬🇧 English</button><button onclick="setLanguage('fr')">🇫🇷 Français</button>
+</div>
+<p class="small" id="settingsSaveNote">Прогресс сохраняется отдельно в каждом браузере на каждом устройстве.</p>
+<div class="row"><button onclick="show('home')" data-back id="settingsBack">Назад</button></div>
+</div></section>
+
+<div id="game">
+<canvas id="canvas"></canvas>
+<div id="hud"><div class="hudbox" id="hudLevel">Лес • 1/40</div><div class="hudbox" id="hudCoins">🪙 0</div><div class="hudbox" id="hudLives">❤️ 3</div><button id="pauseBtn" onclick="pauseGame()">Ⅱ</button></div>
+<div id="controls"><div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="group"><button class="ctrl" id="jump">⬆</button></div></div>
+<div id="toast"></div><div id="overlay"><div class="panel" id="overlayContent"></div></div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const SAVE="alexAdventure_alpha_1";
+const defaults={name:"",gender:"boy",coins:0,unlocked:1,owned:["basic"],skin:"basic",language:null};
+let data;
+try{data={...defaults,...JSON.parse(localStorage.getItem(SAVE)||"{}")}}catch(e){data={...defaults}}
+if(!Array.isArray(data.owned))data.owned=["basic"];
+let gender=data.gender||"boy";
+const T={
+ru:{subtitle:"Большое приключение",menu:"🌍 Главное меню",create:"Создание героя",choose:"Выбери персонажа",boy:"👦 Герой",girl:"👧 Героиня",boyChosen:"Выбран герой",girlChosen:"Выбрана героиня",name:"Имя персонажа",placeholder:"Нажимай на клавиши ниже",hint:"Используй встроенную клавиатуру. Системная клавиатура не нужна.",saveHero:"Сохранить героя",back:"Назад",play:"▶ Играть",levels:"🗺 Уровни",shop:"🛍 Магазин",profile:"👤 Персонаж",settings:"⚙ Настройки",coins:"🪙 Монеты:",unlocked:"🏆 Открыто:",worlds:"🌌 Миры",forest:"Лес",cave:"Пещера",building:"Заброшенное здание",moon:"Луна",saveNote:"Сохранение хранится на этом устройстве и в этом браузере.",welcome:"Сначала создай своего героя.",ready:"Привет, {name}! Готов к приключению?",levelTitle:"🗺 Выбор уровня",daily:"⏰ Ежедневный эксклюзив",dailyNote:"Скин меняется ежедневно в 00:00 по местному времени. Купленные скины остаются у тебя.",permanent:"✨ Постоянные скины",profileTitle:"👤 Персонаж",edit:"Изменить персонажа",settingsTitle:"⚙ Настройки",language:"🌐 Язык",settingsNote:"Прогресс сохраняется отдельно в каждом браузере на каждом устройстве.",selected:"Выбран",wear:"Надеть",buy:"Купить",free:"Бесплатно",notEnough:"Не хватает монет!",space:"ПРОБЕЛ",delete:"⌫ УДАЛИТЬ",clear:"ОЧИСТИТЬ",hero:"Герой",heroine:"Героиня",skin:"Скин",money:"Монеты",opened:"Открыто уровней",pause:"⏸ Пауза",paused:"Игра остановлена.",continue:"Продолжить",menuBtn:"В меню",retry:"Играть ещё раз",lose:"Попробуй ещё раз",loseText:"Монстры оказались быстрее. Попробуй снова!",win:"🏆 Уровень пройден!",collected:"Собрано: {coins} монет. Награда: {bonus} монет.",next:"Следующий уровень",languageFirst:"Выбери язык, чтобы начать игру."},
+es:{subtitle:"Una gran aventura",menu:"🌍 Menú principal",create:"Crear personaje",choose:"Elige tu personaje",boy:"👦 Héroe",girl:"👧 Heroína",boyChosen:"Héroe seleccionado",girlChosen:"Heroína seleccionada",name:"Nombre del personaje",placeholder:"Pulsa las teclas de abajo",hint:"Usa el teclado integrado. No hace falta el teclado del sistema.",saveHero:"Guardar personaje",back:"Volver",play:"▶ Jugar",levels:"🗺 Niveles",shop:"🛍 Tienda",profile:"👤 Personaje",settings:"⚙ Ajustes",coins:"🪙 Monedas:",unlocked:"🏆 Desbloqueados:",worlds:"🌌 Mundos",forest:"Bosque",cave:"Cueva",building:"Edificio abandonado",moon:"Luna",saveNote:"La partida se guarda en este dispositivo y navegador.",welcome:"Primero crea tu personaje.",ready:"¡Hola, {name}! ¿Listo para la aventura?",levelTitle:"🗺 Elegir nivel",daily:"⏰ Exclusivo diario",dailyNote:"La apariencia cambia cada día. Los artículos comprados son permanentes.",permanent:"✨ Aspectos permanentes",profileTitle:"👤 Personaje",edit:"Editar personaje",settingsTitle:"⚙ Ajustes",language:"🌐 Idioma",settingsNote:"El progreso se guarda por separado en cada dispositivo y navegador.",selected:"Seleccionado",wear:"Equipar",buy:"Comprar",free:"Gratis",notEnough:"¡No tienes suficientes monedas!",space:"ESPACIO",delete:"⌫ BORRAR",clear:"LIMPIAR",hero:"Héroe",heroine:"Heroína",skin:"Aspecto",money:"Monedas",opened:"Niveles desbloqueados",pause:"⏸ Pausa",paused:"Juego pausado.",continue:"Continuar",menuBtn:"Menú",retry:"Volver a jugar",lose:"Inténtalo de nuevo",loseText:"Los monstruos fueron más rápidos. ¡Prueba otra vez!",win:"🏆 ¡Nivel completado!",collected:"Monedas recogidas: {coins}. Recompensa: {bonus}.",next:"Siguiente nivel",languageFirst:"Elige un idioma para empezar."},
+en:{subtitle:"A great adventure",menu:"🌍 Main menu",create:"Create character",choose:"Choose your character",boy:"👦 Hero",girl:"👧 Heroine",boyChosen:"Hero selected",girlChosen:"Heroine selected",name:"Character name",placeholder:"Tap the keys below",hint:"Use the built-in keyboard. The system keyboard is not needed.",saveHero:"Save character",back:"Back",play:"▶ Play",levels:"🗺 Levels",shop:"🛍 Shop",profile:"👤 Character",settings:"⚙ Settings",coins:"🪙 Coins:",unlocked:"🏆 Unlocked:",worlds:"🌌 Worlds",forest:"Forest",cave:"Cave",building:"Abandoned building",moon:"Moon",saveNote:"Your save is stored on this device and in this browser.",welcome:"Create your character first.",ready:"Hello, {name}! Ready for an adventure?",levelTitle:"🗺 Choose level",daily:"⏰ Daily exclusive",dailyNote:"The skin changes daily. Purchased skins remain yours.",permanent:"✨ Permanent skins",profileTitle:"👤 Character",edit:"Edit character",settingsTitle:"⚙ Settings",language:"🌐 Language",settingsNote:"Progress is stored separately in each browser on each device.",selected:"Selected",wear:"Equip",buy:"Buy",free:"Free",notEnough:"Not enough coins!",space:"SPACE",delete:"⌫ DELETE",clear:"CLEAR",hero:"Hero",heroine:"Heroine",skin:"Skin",money:"Coins",opened:"Levels unlocked",pause:"⏸ Paused",paused:"The game is paused.",continue:"Continue",menuBtn:"Menu",retry:"Play again",lose:"Try again",loseText:"The monsters were faster. Try again!",win:"🏆 Level complete!",collected:"Collected: {coins} coins. Reward: {bonus} coins.",next:"Next level",languageFirst:"Choose a language to start."},
+fr:{subtitle:"Une grande aventure",menu:"🌍 Menu principal",create:"Créer un personnage",choose:"Choisis ton personnage",boy:"👦 Héros",girl:"👧 Héroïne",boyChosen:"Héros sélectionné",girlChosen:"Héroïne sélectionnée",name:"Nom du personnage",placeholder:"Appuie sur les touches ci-dessous",hint:"Utilise le clavier intégré. Le clavier système n'est pas nécessaire.",saveHero:"Enregistrer",back:"Retour",play:"▶ Jouer",levels:"🗺 Niveaux",shop:"🛍 Boutique",profile:"👤 Personnage",settings:"⚙ Paramètres",coins:"🪙 Pièces :",unlocked:"🏆 Débloqués :",worlds:"🌌 Mondes",forest:"Forêt",cave:"Grotte",building:"Bâtiment abandonné",moon:"Lune",saveNote:"La sauvegarde reste sur cet appareil et dans ce navigateur.",welcome:"Crée d'abord ton personnage.",ready:"Salut, {name} ! Prêt pour l'aventure ?",levelTitle:"🗺 Choisir un niveau",daily:"⏰ Exclusivité du jour",dailyNote:"Le skin change chaque jour. Les skins achetés restent disponibles.",permanent:"✨ Skins permanents",profileTitle:"👤 Personnage",edit:"Modifier le personnage",settingsTitle:"⚙ Paramètres",language:"🌐 Langue",settingsNote:"La progression est enregistrée séparément sur chaque appareil et navigateur.",selected:"Sélectionné",wear:"Équiper",buy:"Acheter",free:"Gratuit",notEnough:"Pas assez de pièces !",space:"ESPACE",delete:"⌫ EFFACER",clear:"VIDER",hero:"Héros",heroine:"Héroïne",skin:"Skin",money:"Pièces",opened:"Niveaux débloqués",pause:"⏸ Pause",paused:"Jeu en pause.",continue:"Continuer",menuBtn:"Menu",retry:"Rejouer",lose:"Réessaie",loseText:"Les monstres ont été plus rapides. Réessaie !",win:"🏆 Niveau terminé !",collected:"Pièces : {coins}. Récompense : {bonus}.",next:"Niveau suivant",languageFirst:"Choisis une langue pour commencer."}
+};
+let lang=data.language||"ru";
+const tr=k=>(T[lang]&&T[lang][k])||T.en[k]||k;
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(data))}catch(e){}updateUI()}
+function chooseLanguage(l){lang=l;data.language=l;save();show("home");applyLanguage()}
+function setLanguage(l){lang=l;data.language=l;save();applyLanguage();show("home")}
+function applyLanguage(){
+document.documentElement.lang=lang;
+$("subtitle").textContent=tr("subtitle");$("menuTitle").textContent=tr("menu");
+$("playBtn").textContent=tr("play");$("levelsBtn").textContent=tr("levels");$("shopBtn").textContent=tr("shop");$("profileBtn").textContent=tr("profile");$("settingsBtn").textContent=tr("settings");
+$("coinsLabel").textContent=tr("coins");$("unlockedLabel").textContent=tr("unlocked");$("worldsTitle").textContent=tr("worlds");
+document.querySelectorAll("[data-world]").forEach((el,i)=>el.textContent=tr(["forest","cave","building","moon"][i]));
+$("saveNote").textContent=tr("saveNote");$("createTitle").textContent=tr("create");$("chooseCharacter").textContent=tr("choose");
+$("boyBtn").textContent=tr("boy");$("girlBtn").textContent=tr("girl");$("nameLabel").textContent=tr("name");$("nameInput").placeholder=tr("placeholder");$("keyboardHint").textContent=tr("hint");
+$("saveHeroBtn").textContent=tr("saveHero");$("backBtn").textContent=tr("back");$("levelTitle").textContent=tr("levelTitle");$("shopTitle").textContent=tr("shop");
+$("dailyTitle").textContent=tr("daily");$("dailyNote").textContent=tr("dailyNote");$("permanentTitle").textContent=tr("permanent");$("profileTitle").textContent=tr("profileTitle");
+$("editBtn").textContent=tr("edit");$("settingsTitle").textContent=tr("settingsTitle");$("languageTitle").textContent=tr("language");$("settingsSaveNote").textContent=tr("settingsNote");
+document.querySelectorAll("[data-back]").forEach(b=>b.textContent="← "+tr("back"));
+refreshCreate();buildKeyboard();updateUI();
+}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const skins=[
+{id:"basic",name:"Путешественник",price:0,color:"#42b8e9",aura:null},
+{id:"forest",name:"Лесной страж",price:300,color:"#46d58c",aura:"#42ff9b"},
+{id:"shadow",name:"Тёмная тень",price:800,color:"#6546a8",aura:"#a56bff"},
+{id:"fire",name:"Огненный",price:1500,color:"#f16a30",aura:"#ff6428"},
+{id:"ice",name:"Ледяной",price:2600,color:"#76eaff",aura:"#54dfff"},
+{id:"phantom",name:"Фантом",price:4500,color:"#a6a4ff",aura:"#aaaaff"},
+{id:"galaxy",name:"Галактика",price:7000,color:"#b05bff",aura:"#d36aff"},
+{id:"king",name:"Король миров",price:10000,color:"#ffcf43",aura:"#ffe66a"},
+{id:"divine",name:"БОЖЕСТВЕННЫЙ",price:15000,color:"#fff0a0",aura:"#fff4a8"}
+];
+const dailySkins=[
+{name:"Дух леса",color:"#42ffb2",aura:"#42ffb2"},{name:"Космический призрак",color:"#a67aff",aura:"#c18cff"},
+{name:"Пламенный дракон",color:"#ff572e",aura:"#ff8b38"},{name:"Лунный хранитель",color:"#d5eaff",aura:"#a8dcff"},
+{name:"Тёмный владыка",color:"#6634aa",aura:"#b65aff"},{name:"Золотой феникс",color:"#ffd04c",aura:"#ffdf65"},
+{name:"Звёздный воин",color:"#52bfff",aura:"#5deaff"}];
+const skinNames={
+forest:["Путешественник","Traveler","Viajero","Voyageur"],forest2:["Лесной страж","Forest Guardian","Guardián del bosque","Gardien de la forêt"]
+};
+function skinById(id){return skins.find(s=>s.id===id)||skins[0]}
+function dailyIndex(){let d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%dailySkins.length}
+function dailyId(){return "daily_"+dailyIndex()}
+function dailySkin(){return dailySkins[dailyIndex()]}
+function show(id){
+stopGame();document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$("game").style.display="none";$(id).classList.add("active");
+if(id==="levels")renderLevels();if(id==="shop")renderShop();if(id==="profile")renderProfile();
+}
+function updateUI(){
+$("money").textContent=data.coins.toLocaleString();$("shopMoney").textContent=data.coins.toLocaleString();$("unlocked").textContent=data.unlocked;
+$("welcome").textContent=data.name?tr("ready").replace("{name}",data.name):tr("welcome");
+}
+function refreshCreate(){$("genderText").textContent=gender==="boy"?tr("boyChosen"):tr("girlChosen")}
+function saveProfile(){data.name=$("nameInput").value.trim()||"Hero";data.gender=gender;save();show("home")}
+$("nameInput").addEventListener("keydown",e=>e.preventDefault());
+const keyboards={
+ru:"АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ",
+en:"QWERTYUIOPASDFGHJKLZXCVBNM",
+es:"QWERTYUIOPASDFGHJKLÑZXCVBNM",
+fr:"AZERTYUIOPQSDFGHJKLMWXCVBN"
+};
+function buildKeyboard(){
+let k=$("keyboard");k.innerHTML="";
+[...(keyboards[lang]||keyboards.en)].forEach(ch=>{let b=document.createElement("button");b.className="key";b.textContent=ch;b.onclick=()=>{let i=$("nameInput");if(i.value.length<16)i.value+=ch};k.appendChild(b)});
+if(lang==="fr")["É","È","À","Ç","Ù"].forEach(ch=>{let b=document.createElement("button");b.className="key";b.textContent=ch;b.onclick=()=>{let i=$("nameInput");if(i.value.length<16)i.value+=ch};k.appendChild(b)});
+let space=document.createElement("button");space.className="key wide";space.textContent=tr("space");space.onclick=()=>{let i=$("nameInput");if(i.value.length<16)i.value+=" "};k.appendChild(space);
+let back=document.createElement("button");back.className="key wide";back.textContent=tr("delete");back.onclick=()=>$("nameInput").value=$("nameInput").value.slice(0,-1);k.appendChild(back);
+let clear=document.createElement("button");clear.className="key wide";clear.textContent=tr("clear");clear.onclick=()=>$("nameInput").value="";k.appendChild(clear);
+}
+function renderProfile(){
+let s=skinById(data.skin),daily=data.skin.startsWith("daily_")?dailySkins[Number(data.skin.split("_")[1])]:null;
+$("profileInfo").innerHTML="<h2>"+safe(data.name||tr("hero"))+"</h2><p>"+(data.gender==="boy"?"👦 "+tr("hero"):"👧 "+tr("heroine"))+"</p><p>"+tr("skin")+": "+(daily?daily.name:s.name)+"</p><p>"+tr("money")+": "+data.coins.toLocaleString()+"</p><p>"+tr("opened")+": "+data.unlocked+"/40</p>";
+}
+function renderShop(){
+let d=dailySkin(),id=dailyId(),owned=data.owned.includes(id);
+$("dailyCard").innerHTML="<h3>🌟 "+d.name+"</h3><div style='font-size:48px;color:"+d.color+";text-shadow:0 0 20px "+d.aura+"'>✦</div><p>20 000 🪙</p><button id='dailyBuy'>"+(owned?(data.skin===id?tr("selected"):tr("wear")):tr("buy")+" 20 000")+"</button>";
+$("dailyBuy").onclick=()=>{if(!owned){if(data.coins<20000){toast(tr("notEnough"));return}data.coins-=20000;data.owned.push(id)}data.skin=id;save();renderShop()};
+$("skinList").innerHTML="";
+skins.forEach(s=>{let owned=data.owned.includes(s.id),card=document.createElement("div");card.className="card";let icon=document.createElement("div");icon.textContent="✦";icon.style.cssText="font-size:38px;color:"+s.color+";text-shadow:0 0 15px "+(s.aura||s.color);
+let title=document.createElement("b");title.textContent=s.name;let price=document.createElement("p");price.textContent=s.price?s.price.toLocaleString()+" 🪙":tr("free");let b=document.createElement("button");b.textContent=owned?(data.skin===s.id?tr("selected"):tr("wear")):tr("buy");
+b.onclick=()=>{if(!owned){if(data.coins<s.price){toast(tr("notEnough"));return}data.coins-=s.price;data.owned.push(s.id)}data.skin=s.id;save();renderShop()};card.append(icon,title,price,b);$("skinList").appendChild(card)});
+}
+function renderLevels(){
+$("levelList").innerHTML="";for(let i=1;i<=40;i++){let b=document.createElement("button");b.textContent=(i<=data.unlocked?"▶ ":"🔒 ")+i;b.disabled=i>data.unlocked;b.onclick=()=>startLevel(i);$("levelList").appendChild(b)}
+}
+function begin(){if(!data.name){$("nameInput").value="";gender=data.gender||"boy";refreshCreate();show("create");return}startLevel(Math.min(data.unlocked,40))}
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",1800)}
+
+const canvas=$("canvas"),ctx=canvas.getContext("2d");let W=0,H=0,dpr=1;
+function resize(){let r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+new ResizeObserver(resize).observe(canvas);window.addEventListener("resize",resize);
+let game=null,raf=0,last=0;const input={left:false,right:false,jump:false};
+function stopGame(){if(raf)cancelAnimationFrame(raf);raf=0}
+function rng(seed){let t=Math.sin(seed*127.1+311.7)*43758.5453;return t-Math.floor(t)}
+function terrainAt(x,pts){let lo=0,hi=pts.length-1;while(lo<hi-1){let mid=(lo+hi)>>1;if(pts[mid].x<=x)lo=mid;else hi=mid}let a=pts[lo],b=pts[hi],t=Math.max(0,Math.min(1,(x-a.x)/(b.x-a.x)));return a.y+(b.y-a.y)*t}
+function makeLevel(id){
+let world=Math.floor((id-1)/10),dif=(id-1)%10,width=3900+dif*160,pts=[],x=0,y=H*.73;pts.push({x,y});
+while(x<width){let step=90+rng(x+id*9)*85,wave=Math.sin(x*.003+id)*18+Math.sin(x*.008+id*2)*12,change=(rng(x+id*17)-.48)*(world===0?48:world===1?75:90);y=Math.max(H*.43,Math.min(H*.84,y+change+wave*.18));x+=step;pts.push({x,y})}
+let pits=[],pitCount=3+Math.floor(dif*.65);for(let n=0;n<pitCount;n++){let px=450+n*(width/(pitCount+1)),w=70+rng(n+id*13)*(55+dif*2);pits.push({x:px,w})}
+const inPit=x=>pits.some(p=>x>p.x-8&&x<p.x+p.w+8);
+let platforms=[],coins=[],monsters=[],spikes=[],springs=[];
+for(let n=0;n<12+dif;n++){let px=260+n*(width/(13+dif))+rng(n*7+id)*65;if(inPit(px))continue;let gy=terrainAt(px,pts),high=75+rng(n*13+id)*105,pl={x:px,y:gy-high,w:75+rng(n*4+id)*70,h:14};platforms.push(pl);let count=id<8?1:2+Math.floor(rng(n+id)*4);for(let c=0;c<count;c++)coins.push({x:px+17+c*22,y:pl.y-23,got:false,phase:rng(c+n)*6})}
+pits.forEach((pit,i)=>{let mid=pit.x+pit.w/2,gy=terrainAt(mid,pts);for(let c=0;c<3+Math.floor(dif/3);c++)coins.push({x:mid-28+c*23,y:gy-100-Math.sin(c/4*Math.PI)*28,got:false,phase:c});platforms.push({x:mid-48,y:gy-135,w:96,h:13})});
+for(let n=0;n<5+Math.floor(dif/2);n++){let px=350+n*(width/(6+Math.floor(dif/2)))+rng(n+id*2)*55;if(inPit(px))continue;let gy=terrainAt(px,pts),nearPit=pits.some(p=>Math.abs((p.x+p.w/2)-px)<210);if(nearPit)monsters.push({x:px,y:gy-38,w:32,h:38,v:0,alert:false,range:470+dif*8,phase:rng(px),stun:0});else if(rng(n*3+id)>.3)spikes.push({x:px,y:gy-17,w:38,h:17})}
+for(let n=0;n<3+Math.floor(dif/3);n++){let px=650+n*(width/(4+Math.floor(dif/3)));if(!inPit(px))springs.push({x:px,y:terrainAt(px,pts)-18,w:30,h:18})}
+return{id,world,width,pts,pits,platforms,coins,monsters,spikes,springs,finish:width-140}
+}
+const worlds=["Лес","Пещера","Заброшенное здание","Луна"];
+function worldName(i){return tr(["forest","cave","building","moon"][i])}
+function startLevel(id){
+stopGame();$("game").style.display="block";document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$("overlay").style.display="none";resize();
+let map=makeLevel(id);game={map,id,x:65,y:terrainAt(65,map.pts)-46,vx:0,vy:0,w:28,h:44,ground:false,coins:0,lives:3,camera:0,camTarget:0,inv:0,elapsed:0,done:false,jumpHeld:false,anim:0,particles:[],checkpoint:65};
+input.left=input.right=input.jump=false;$("hudLevel").textContent=worldName(map.world)+" • "+id+"/40";updateHud();last=0;raf=requestAnimationFrame(loop)
+}
+function updateHud(){if(!game)return;$("hudCoins").textContent="🪙 "+game.coins;$("hudLives").textContent="❤️ "+game.lives}
+function overlay(title,txt,buttons){$("overlayContent").innerHTML="<h2>"+title+"</h2><p>"+txt+"</p><div class='row' id='overlayButtons'></div>";buttons.forEach(([label,fn])=>{let b=document.createElement("button");b.textContent=label;b.onclick=fn;$("overlayButtons").appendChild(b)});$("overlay").style.display="flex"}
+function pauseGame(){if(!game)return;stopGame();input.left=input.right=input.jump=false;overlay(tr("pause"),tr("paused"),[[tr("continue"),()=>{last=0;raf=requestAnimationFrame(loop)}],[tr("menuBtn"),()=>{game=null;show("home")} ]])}
+function loseLife(){if(!game||game.inv>0||game.done)return;game.lives--;updateHud();if(game.lives<=0){game.done=true;stopGame();overlay(tr("lose"),tr("loseText"),[[tr("retry"),()=>startLevel(game.id)],[tr("menuBtn"),()=>{game=null;show("home")}]]);return}game.x=game.checkpoint;game.y=terrainAt(game.x,game.map.pts)-game.h-5;game.vx=0;game.vy=0;game.inv=1.7;game.camera=Math.max(0,game.x-W*.35)}
+function win(){if(!game||game.done)return;game.done=true;stopGame();let bonus=100+game.id*18;data.coins+=game.coins+bonus;data.unlocked=Math.max(data.unlocked,Math.min(40,game.id+1));save();let buttons=[[tr("menuBtn"),()=>{game=null;show("home")}]];if(game.id<40)buttons.push([tr("next"),()=>startLevel(game.id+1)]);overlay(tr("win"),tr("collected").replace("{coins}",game.coins).replace("{bonus}",bonus),buttons)}
+function hit(a,b){return a.x+a.w>b.x&&a.x<b.x+b.w&&a.y+a.h>b.y&&a.y<b.y+b.h}
+function addParticles(x,y,color,n=8){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=35+Math.random()*130;game.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-35,life:.5+Math.random()*.6,max:.9,color,size:2+Math.random()*3})}}
+function update(dt){
+let g=game,m=g.map,p={x:g.x,y:g.y,w:g.w,h:g.h};g.elapsed+=dt;g.anim+=dt;if(g.inv>0)g.inv-=dt;
+let speed=235;g.vx=(input.right?speed:0)-(input.left?speed:0);g.x+=g.vx*dt;g.x=Math.max(0,Math.min(m.width-g.w,g.x));let oldBottom=g.y+g.h;
+if(input.jump&&!g.jumpHeld&&g.ground){g.vy=-570;g.ground=false;addParticles(g.x+14,g.y+g.h,"#c9e8d0",5)}
+g.jumpHeld=input.jump;if(!input.jump&&g.vy< -160)g.vy*=.83;g.vy+=1450*dt;g.y+=g.vy*dt;g.ground=false;
+let center=g.x+g.w/2,ground=terrainAt(center,m.pts),pit=m.pits.find(q=>center>q.x&&center<q.x+q.w);
+if(!pit&&g.y+g.h>=ground&&oldBottom<=ground+Math.max(20,g.vy*dt+15)&&g.vy>=0){g.y=ground-g.h;g.vy=0;g.ground=true}
+for(let pl of m.platforms)if(g.vy>=0&&oldBottom<=pl.y+12&&g.y+g.h>=pl.y&&g.x+g.w>pl.x&&g.x<pl.x+pl.w){g.y=pl.y-g.h;g.vy=0;g.ground=true}
+for(let s of m.springs)if(hit(p,{x:s.x,y:s.y,w:s.w,h:s.h})&&g.vy>=0){g.vy=-850;g.ground=false;addParticles(s.x+15,s.y,"#ffe56c",12)}
+for(let sp of m.spikes)if(hit(p,{x:sp.x,y:sp.y,w:sp.w,h:sp.h}))loseLife();
+if(g.y>H+170)loseLife();
+for(let c of m.coins)if(!c.got&&Math.hypot(g.x+g.w/2-c.x,g.y+g.h/2-c.y)<29){c.got=true;g.coins++;addParticles(c.x,c.y,"#ffdf55",7);updateHud()}
+for(let mon of m.monsters){if(mon.x<0)continue;let dx=g.x-mon.x,dist=Math.abs(dx),my=terrainAt(mon.x+mon.w/2,m.pts);if(dist<mon.range&&Math.abs(g.y-my)<270)mon.alert=true;
+if(mon.alert&&dist>30){let direction=Math.sign(dx),next=mon.x+direction*105*dt,pitAhead=m.pits.find(q=>direction>0?mon.x+mon.w<q.x+5&&next+mon.w>q.x-8:mon.x>q.x+q.w-5&&next<q.x+q.w+8);if(!pitAhead)mon.x=next}
+mon.x=Math.max(0,Math.min(m.width-mon.w,mon.x));mon.y=terrainAt(mon.x+mon.w/2,m.pts)-mon.h;let box={x:mon.x+3,y:mon.y+3,w:mon.w-6,h:mon.h-3};
+if(hit(p,box)){if(g.vy>100&&oldBottom<mon.y+17){g.vy=-350;addParticles(mon.x+mon.w/2,mon.y+mon.h/2,"#ff5269",12);mon.x=-500}else loseLife()}}
+for(let part of g.particles){part.x+=part.vx*dt;part.y+=part.vy*dt;part.vy+=250*dt;part.life-=dt}g.particles=g.particles.filter(p=>p.life>0);
+g.camTarget=Math.max(0,Math.min(m.width-W,g.x-W*.38));g.camera+=(g.camTarget-g.camera)*Math.min(1,dt*7);if(g.x>m.finish)win()
+}
+function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawBackground(g){let world=g.map.world,colors=[["#79b3a5","#243d39"],["#253451","#090f21"],["#343b42","#111820"],["#182c62","#05091e"]][world],gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,colors[0]);gr.addColorStop(1,colors[1]);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+for(let i=0;i<12;i++){let x=((i*230-g.camera*.19)%(W+260)+W+260)%(W+260),y=H*.43+(i%4)*24;ctx.fillStyle=world===0?"#31594e":world===1?"#303b59":world===2?"#42464a":"#293a6b";ctx.beginPath();ctx.moveTo(x-70,H*.73);ctx.lineTo(x+65,y);ctx.lineTo(x+200,H*.73);ctx.fill()}
+if(world===3)for(let i=0;i<55;i++){let x=(i*83+19)%W,y=(i*47+11)%(H*.65);ctx.fillStyle="rgba(255,255,255,"+(.2+(i%4)*.15)+")";ctx.fillRect(x,y,2,2)}}
+function drawTerrain(g){let m=g.map;ctx.beginPath();ctx.moveTo(0,H+100);m.pts.forEach(pt=>ctx.lineTo(pt.x,pt.y));ctx.lineTo(m.width,H+100);ctx.closePath();let gr=ctx.createLinearGradient(0,H*.5,0,H);gr.addColorStop(0,m.world===0?"#477d4c":m.world===1?"#535b72":m.world===2?"#55534e":"#626b87");gr.addColorStop(1,"#101a23");ctx.fillStyle=gr;ctx.fill();
+ctx.beginPath();m.pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.strokeStyle=m.world===0?"#a0d17b":"#b3bac8";ctx.lineWidth=4;ctx.stroke();
+for(let pit of m.pits){let py=terrainAt(pit.x+pit.w/2,m.pts);ctx.fillStyle="#030711";ctx.fillRect(pit.x,py,pit.w,H);ctx.fillStyle="#1b2634";ctx.fillRect(pit.x,py,pit.w,5)}}
+function drawDetails(g){let m=g.map,cam=g.camera;for(let i=0;i<Math.ceil(W/55)+4;i++){let wx=Math.floor(cam/55)*55+i*55,gy=terrainAt(wx,m.pts);if(m.pits.some(p=>wx>p.x&&wx<p.x+p.w))continue;
+if(m.world===0){let sway=Math.sin(g.elapsed*3+wx*.07)*4;ctx.strokeStyle="#8acb70";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(wx,gy);ctx.lineTo(wx+sway,gy-7-(i%3)*3);ctx.stroke();if(i%5===0){ctx.fillStyle="#365b3d";ctx.beginPath();ctx.arc(wx,gy-22,13,0,Math.PI*2);ctx.fill();ctx.fillStyle="#4b7950";ctx.beginPath();ctx.arc(wx-6,gy-28,10,0,Math.PI*2);ctx.fill()}}
+else if(i%4===0){ctx.fillStyle=m.world===1?"#777f91":"#77746b";ctx.beginPath();ctx.ellipse(wx,gy-5,10,5,0,0,Math.PI*2);ctx.fill()}}}
+function drawObjects(g){let m=g.map;for(let pl of m.platforms){ctx.fillStyle=m.world===0?"#805d3c":"#626d7c";rounded(pl.x,pl.y,pl.w,pl.h,4);ctx.fillStyle="#b0bd9b";ctx.fillRect(pl.x+3,pl.y,pl.w-6,3)}
+for(let s of m.springs){ctx.fillStyle="#edc84a";rounded(s.x,s.y,s.w,s.h,4);ctx.strokeStyle="#fff1a0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x+5,s.y+8);ctx.lineTo(s.x+11,s.y+3);ctx.lineTo(s.x+18,s.y+9);ctx.lineTo(s.x+25,s.y+3);ctx.stroke()}
+for(let sp of m.spikes){ctx.fillStyle="#c6d0da";ctx.beginPath();ctx.moveTo(sp.x,sp.y+sp.h);ctx.lineTo(sp.x+sp.w/2,sp.y);ctx.lineTo(sp.x+sp.w,sp.y+sp.h);ctx.fill();ctx.fillStyle="#657887";ctx.fillRect(sp.x,sp.y+sp.h-2,sp.w,3)}
+for(let c of m.coins)if(!c.got){let bob=Math.sin(g.elapsed*4+c.phase)*4;ctx.save();ctx.translate(c.x,c.y+bob);ctx.rotate(Math.sin(g.elapsed*3+c.phase)*.18);ctx.shadowColor="#ffdc54";ctx.shadowBlur=18;ctx.fillStyle="#ffd64b";ctx.beginPath();ctx.ellipse(0,0,8,12,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#fff4a8";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff8c4";ctx.fillRect(-2,-6,3,12);ctx.restore()}
+for(let mon of m.monsters)drawMonster(mon,g);
+let fx=m.finish,fy=terrainAt(fx,m.pts);ctx.strokeStyle="#e9e9e9";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(fx,fy-92);ctx.lineTo(fx,fy);ctx.stroke();ctx.fillStyle="#ff435e";ctx.beginPath();ctx.moveTo(fx,fy-90);ctx.quadraticCurveTo(fx+22,fy-105+Math.sin(g.elapsed*4)*6,fx+48,fy-78);ctx.lineTo(fx,fy-58);ctx.fill()}
+function drawMonster(mon,g){if(mon.x<0)return;let t=g.elapsed+mon.phase,pulse=Math.sin(t*7)*2;ctx.save();ctx.translate(mon.x+mon.w/2,mon.y+mon.h/2);ctx.shadowColor=mon.alert?"#ff203e":"#762b42";ctx.shadowBlur=mon.alert?25:9;ctx.fillStyle="#19121d";ctx.beginPath();ctx.ellipse(0,1,16,19+pulse,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle=mon.alert?"#ff304d":"#b93c57";ctx.beginPath();ctx.ellipse(-6,-5,3.2,4,0,0,Math.PI*2);ctx.ellipse(6,-5,3.2,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(-7,-6,2,2);ctx.fillRect(5,-6,2,2);ctx.strokeStyle="#a33b54";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,8);ctx.quadraticCurveTo(0,14+Math.sin(t*8)*2,7,8);ctx.stroke();ctx.strokeStyle="#17101b";ctx.lineWidth=5;let leg=Math.sin(t*9)*5;ctx.beginPath();ctx.moveTo(-7,14);ctx.lineTo(-9+leg,21);ctx.moveTo(7,14);ctx.lineTo(9-leg,21);ctx.stroke();if(mon.alert){ctx.strokeStyle="rgba(255,40,65,.55)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,25+Math.sin(t*8)*4,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+function drawHero(g){let s=skinById(data.skin);if(data.skin.startsWith("daily_")){let d=dailySkins[Number(data.skin.split("_")[1])]||dailySkins[0];s={color:d.color,aura:d.aura}}
+let moving=Math.abs(g.vx)>1,air=!g.ground,t=g.anim,run=Math.sin(t*13),bob=moving&&!air?Math.abs(run)*2:0,x=g.x+g.w/2,y=g.y+g.h/2+bob;ctx.save();ctx.translate(x,y);if(g.inv>0&&Math.floor(g.elapsed*12)%2===0)ctx.globalAlpha=.35;
+if(s.aura){ctx.save();ctx.globalAlpha=.25+.1*Math.sin(t*5);ctx.shadowColor=s.aura;ctx.shadowBlur=30;ctx.fillStyle=s.aura;ctx.beginPath();ctx.arc(0,0,29+Math.sin(t*4)*3,0,Math.PI*2);ctx.fill();ctx.restore()}
+ctx.fillStyle=s.color;rounded(-12,-7,24,24,7);ctx.fillStyle="#eec49d";ctx.beginPath();ctx.arc(0,-17,11,0,Math.PI*2);ctx.fill();ctx.fillStyle=data.gender==="girl"?"#46233c":"#29202a";ctx.beginPath();ctx.arc(0,-22,12,Math.PI,Math.PI*2);ctx.fill();if(data.gender==="girl"){ctx.beginPath();ctx.arc(-9,-12,5,0,Math.PI*2);ctx.arc(9,-12,5,0,Math.PI*2);ctx.fill()}
+ctx.fillStyle="#171b22";ctx.fillRect(-5,-19,3,3);ctx.fillRect(4,-19,3,3);ctx.strokeStyle="#27394a";ctx.lineWidth=5;let arm=moving?run*5:0;ctx.beginPath();ctx.moveTo(-10,-2);ctx.lineTo(-15+arm,-1+arm*.4);ctx.moveTo(10,-2);ctx.lineTo(15-arm,-1-arm*.4);ctx.stroke();ctx.fillStyle="#263747";let leg1=air?-5:moving?run*6:0,leg2=air?5:moving?-run*6:0;ctx.fillRect(-10,15+leg1,8,12);ctx.fillRect(3,15+leg2,8,12);ctx.restore()}
+function drawParticles(g){for(let p of g.particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+function draw(){if(!game)return;let g=game;ctx.clearRect(0,0,W,H);drawBackground(g);ctx.save();ctx.translate(-g.camera,0);drawTerrain(g);drawDetails(g);drawObjects(g);drawHero(g);drawParticles(g);ctx.restore();let vignette=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.75);vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.32)");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H)}
+function loop(t){if(!game||game.done)return;if(!last)last=t;let dt=Math.min(.033,Math.max(0,(t-last)/1000));last=t;update(dt);draw();raf=requestAnimationFrame(loop)}
+function bind(id,key){let el=$(id);const down=e=>{e.preventDefault();input[key]=true;try{el.setPointerCapture(e.pointerId)}catch(err){}};const up=e=>{e.preventDefault();input[key]=false};el.addEventListener("pointerdown",down);["pointerup","pointercancel","lostpointercapture"].forEach(ev=>el.addEventListener(ev,up))}
+bind("left","left");bind("right","right");bind("jump","jump");
+window.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp"," ","a","d","w","A","D","W"].includes(e.key))e.preventDefault();if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A")input.left=true;if(e.key==="ArrowRight"||e.key==="d"||e.key==="D")input.right=true;if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"||e.key===" ")input.jump=true});
+window.addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a"||e.key==="A")input.left=false;if(e.key==="ArrowRight"||e.key==="d"||e.key==="D")input.right=false;if(e.key==="ArrowUp"||e.key==="w"||e.key==="W"||e.key===" ")input.jump=false});
+window.addEventListener("blur",()=>{input.left=input.right=input.jump=false});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&game&&!game.done)pauseGame()});
+$("nameInput").value=data.name||"";gender=data.gender||"boy";refreshCreate();buildKeyboard();updateUI();
+if(data.language){lang=data.language;applyLanguage();show("home")}else{$("language").classList.add("active")}
+</script>
+</body>
+</html>
